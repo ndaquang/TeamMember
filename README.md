@@ -11,6 +11,7 @@ Bộ công cụ xây dựng — chạy hoàn toàn trên trình duyệt (static 
 | 📊 **Định Mức RSMeans v6.0** | `dinh-muc-rsmeans.html` | Tra cứu định mức năng suất xây dựng theo chuẩn RSMeans |
 | 📈 **Biểu Đồ Huy Động** | `bieu-do-huy-dong.html` | Tạo biểu đồ huy động nhân lực & máy móc, xuất PDF |
 | ⚙️ **Metal Calculator** | `metal-calculator.html` | Tính khối lượng thép hình (H, I, U, L, hộp, ống...) |
+| 🧱 **Mô Hình Tường Gạch Xây** | `Mo-Hinh-Tuong-Gach-Xay.html` | Mô hình 3D tường xây với 22 chủng loại gạch (nung Bắc/Trung/Nam, không nung, block, AAC); số viên, vữa, xi măng, cát trên 1 m² theo TT 38/2026/TT-BXD |
 | ✅ **Checklist Tầng Hầm** | `checklist-tang-ham.html` | Checklist QA/QC thi công tầng hầm, in được trên A4 |
 | 🧹 **Excel Cleaner** | `excel-cleaner.html` | Làm sạch file Excel: bỏ formatting thừa, ô trống... |
 

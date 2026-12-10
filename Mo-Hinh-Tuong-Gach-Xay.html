@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mô hình tường gạch xây</title>
+<meta name="description" content="Mô hình 3D tường xây với 22 chủng loại gạch (nung Bắc/Trung/Nam, không nung, block, AAC): số viên, vữa, xi măng, cát trên 1 m² theo TT 38/2026/TT-BXD.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: kỹ thuật, gọn, như tờ chi tiết khối xây của QS
+   IDEA tờ bản vẽ chi tiết khối xây kèm bảng bóc vật tư, đổi được chủng loại gạch
+   PICTURE mô hình 3D tường gạch xoay, cắt, tách hàng được; mặt cắt 2D có ghi kích thước
+   COLOUR nền trắng, dải màu gạch nung, xám vữa, xanh coban cho nút đang bật
+   TYPE Barlow Semi Condensed + Barlow
+   LAYOUT laptop: chọn gạch và mô hình bên trái, số liệu bên phải; điện thoại: tiêu đề, mô hình, số liệu, thông số */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141110);--ink:light-dark(#1c1916,#f1ece6);--mute:light-dark(#5f5850,#b5aca3);--clay:light-dark(#b0431b,#ec7a4a);--band:light-dark(#a63f19,#5e220d);--panel:light-dark(#f5f1eb,#1f1a17);--line:light-dark(#dcd3c8,#3a322d);--acc:light-dark(#1f4fd1,#5b82f0);--view:light-dark(#ece7e0,#1a1614)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Barlow Semi Condensed",Barlow,system-ui,sans-serif;letter-spacing:-.01em}
+h2{font-size:26px;line-height:1.1;margin:0 0 12px}
+.band{padding-block:clamp(20px,3vw,36px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1280px;margin:0 auto}
+button,select,input{font:inherit;color:inherit}
+.scroll{overflow-x:auto}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.hint{font-size:14px;color:var(--mute);margin:8px 0 0}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--band);color:#fff}
+.top h1{font-size:clamp(30px,4vw,46px);line-height:1.05;margin:0 0 8px;text-wrap:balance}
+.top p{margin:0;max-width:72ch;color:#fbe9e1}
+</style>
+<header class="band top"><div class="wrap">
+<h1>Mô hình tường gạch xây theo chủng loại</h1>
+<p>Chọn một trong 22 loại gạch phổ biến trên thị trường Việt Nam: gạch nung miền Bắc, Trung, Nam, gạch không nung, block không nung và AAC. Mô hình, mặt cắt và định mức gạch, vữa, xi măng, cát trên 1 m² tường cập nhật theo loại gạch và thông số bạn chỉnh.</p>
+</div></header>
+
+<style>
+.work{display:grid;gap:24px;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);max-width:1280px;margin:0 auto}
+@media(max-width:900px){.work{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:901px){.stage{position:sticky;top:12px;align-self:start}}
+.pick{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:center;margin-bottom:6px}
+.pick label{font-weight:600}
+.pick select{min-height:46px;font-size:16px;padding:6px 10px;border:2px solid var(--clay);border-radius:8px;background:var(--bg);font-weight:600;width:100%}
+.binfo{font-size:14px;color:var(--mute);margin:0 0 10px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tabs button{min-height:44px;padding:6px 14px;border:1px solid var(--line);background:var(--bg);border-radius:8px;cursor:pointer;font-weight:600}
+.tabs button[aria-selected=true]{background:var(--clay);border-color:var(--clay);color:#fff}
+.view{position:relative;height:clamp(380px,58vh,580px);background:var(--view);border-radius:12px;overflow:hidden}
+.view canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);padding:20px;text-align:center}
+.legend{position:absolute;left:10px;top:10px;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;background:color-mix(in srgb,var(--view) 82%,transparent);padding:6px 10px;border-radius:8px;max-width:calc(100% - 20px);pointer-events:none}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:10px}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{min-height:44px;padding:4px 12px;border:0;background:var(--bg);cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+.chk{display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--acc)}
+.rng{display:flex;align-items:center;gap:8px;font-size:15px;min-height:44px}
+.rng input{width:120px;accent-color:var(--acc)}
+.side h2{margin:0 0 4px}
+.how{color:var(--mute);margin:0 0 12px;font-size:15px}
+.kf{margin:0;border-top:2px solid var(--ink)}
+.kf div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:9px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.kf dt{font-weight:600}
+.kf dd{margin:0;text-align:right;white-space:nowrap}
+.kf .big{font-size:clamp(28px,3vw,36px);line-height:1;font-weight:700;color:var(--clay)}
+.kf .u{font-size:14px;color:var(--mute);margin-left:4px}
+.kf small{grid-column:1/-1;font-size:13px;color:var(--mute)}
+.box{background:var(--panel);border-radius:10px;padding:12px 14px;margin-top:14px;font-size:15px}
+.box h3{margin:0 0 6px;font-size:16px}
+.box p{margin:4px 0}
+.tot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}
+.tot span:nth-child(even){text-align:right}
+.area{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px}
+.area input{width:120px;min-height:44px;font-size:16px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+</style>
+<main class="band"><div class="work">
+<section class="stage" aria-label="Mô hình 3D">
+  <div class="pick"><label for="pBrick">Chủng loại gạch</label><select id="pBrick"></select></div>
+  <p class="binfo" id="binfo"></p>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="view" id="view">
+    <div class="load" id="load">Đang tải thư viện 3D…</div>
+    <div class="legend"><span><i id="lgFull" style="background:#c0532a"></i>Gạch nguyên</span><span><i id="lgCut" style="background:#e2a27f"></i>Gạch cắt ở mép khung</span><span><i style="background:#9d988f"></i>Vữa xây</span><span><i style="background:#efe7da;outline:1px solid #b9ad9d"></i>Lớp trát</span></div>
+  </div>
+  <div class="bar">
+    <div class="seg" id="cams"><button type="button" data-v="3d" aria-pressed="true">Phối cảnh</button><button type="button" data-v="front" aria-pressed="false">Mặt đứng</button><button type="button" data-v="side" aria-pressed="false">Mặt cắt</button><button type="button" data-v="brick" aria-pressed="false">1 viên</button></div>
+    <label class="chk"><input type="checkbox" id="vMort" checked>Vữa</label>
+    <label class="chk"><input type="checkbox" id="vPl">Lớp trát</label>
+    <label class="rng">Cắt dọc<input type="range" id="vCut" min="0" max="100" value="100"></label>
+    <label class="rng">Tách hàng<input type="range" id="vExp" min="0" max="100" value="0"></label>
+  </div>
+  <p class="hint">Kéo để xoay, cuộn hoặc chụm hai ngón để phóng to. Thanh "Cắt dọc" bỏ bớt phần tường bên phải để lộ mặt cắt có lỗ gạch.</p>
+</section>
+<aside class="side">
+  <h2 id="sTitle">Tường</h2>
+  <p class="how" id="sHow"></p>
+  <dl class="kf" id="kf"></dl>
+  <div class="box" id="chk"></div>
+  <div class="box"><h3>Tổng vật tư</h3><label class="area">Diện tích tường <input id="pArea" type="number" min="0" step="1" value="100"> m²</label><div class="tot" id="tot"></div></div>
+</aside>
+</div></main>
+
+<style>
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.pf{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px 16px}
+.pf label{display:grid;gap:4px;font-size:14px;font-weight:600}
+.pf input,.pf select{min-height:44px;font-size:16px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-weight:400;width:100%}
+.pf input:disabled,.pf select:disabled{opacity:.55}
+.reset{min-height:44px;padding:6px 16px;border:1px solid var(--ink);border-radius:8px;background:var(--bg);cursor:pointer;font-weight:600;margin-top:14px}
+.fig{position:relative;min-height:380px;background:var(--panel);border-radius:10px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;font:13px Barlow,system-ui,sans-serif;fill:var(--ink)}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap grid2">
+  <div>
+    <h2>Thông số tính</h2>
+    <form class="pf" id="pf" onsubmit="return false">
+      <label>Mạch vữa ngang (mm)<input id="pJh" type="number" min="2" max="25" step="1"></label>
+      <label>Mạch vữa đứng (mm)<input id="pJv" type="number" min="2" max="25" step="1"></label>
+      <label>Hao hụt gạch (%)<input id="pLoss" type="number" min="0" max="20" step="0.5"></label>
+      <label>Hệ số vữa K<select id="pK"><option value="tt">Theo định mức tương đương</option><option value="lt">Không hệ số (lý thuyết)</option><option value="custom">Tự nhập</option></select></label>
+      <label>Giá trị K<input id="pKc" type="number" min="0.5" max="3" step="0.01"></label>
+      <label>Loại vữa<select id="pMor"><option value="xm">Vữa xi măng cát trộn tại chỗ</option><option value="kho">Vữa khô trộn sẵn</option></select></label>
+      <label>Xi măng<select id="pCem"><option value="PCB40">PCB40</option><option value="PCB30">PCB30</option></select></label>
+      <label>Mác vữa<select id="pMac"><option value="50">M50</option><option value="75">M75</option><option value="100">M100</option></select></label>
+      <label>Cát<select id="pSand"><option value="min">Cát mịn ML 1,5–2,0</option><option value="vang">Cát vàng ML &gt; 2</option></select></label>
+      <label>Trát mỗi mặt (mm)<input id="pPl" type="number" min="0" max="40" step="1"></label>
+      <label>Khung mô hình rộng (m)<input id="pW" type="number" min="0.5" max="3" step="0.1"></label>
+      <label>Khung mô hình cao (m)<input id="pH" type="number" min="0.5" max="3" step="0.1"></label>
+    </form>
+    <button type="button" class="reset" id="reset">Về thông số mặc định của loại gạch</button>
+  </div>
+  <div>
+    <h2>Mặt cắt ngang tường</h2>
+    <div class="fig" id="secFig"><svg id="sec" role="img" aria-label="Mặt cắt ngang tường có ghi kích thước"></svg></div>
+    <p class="hint" id="secNote"></p>
+  </div>
+</div></section>
+
+<style>
+.cmp{border-collapse:collapse;width:100%;min-width:760px;font-size:15px}
+.cmp th,.cmp td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+.cmp th:first-child,.cmp td:first-child{text-align:left}
+.cmp thead th{font-weight:600;font-size:14px;color:var(--mute);border-bottom:2px solid var(--ink);vertical-align:bottom}
+.cmp tbody tr[data-w]{cursor:pointer}
+.cmp tbody tr[data-w]:hover{background:var(--panel)}
+.cmp tr.on{background:color-mix(in srgb,var(--clay) 14%,transparent)}
+.cmp tr.on td:first-child{font-weight:600}
+.cmp2{min-width:720px}
+.cmp2 td{vertical-align:top}
+.cmp2 tr.gh td{background:var(--panel);font-weight:700;text-align:left;font-family:"Barlow Semi Condensed",Barlow,sans-serif;font-size:16px}
+.cmp2 td.c{cursor:pointer}
+.cmp2 td.c:hover{background:var(--panel)}
+.cmp2 td.c.on{background:color-mix(in srgb,var(--clay) 16%,transparent)}
+.cmp2 td.c b{font-size:17px}
+.cmp2 small{display:block;color:var(--mute);font-size:13px}
+.cmp2 tr.cur td:first-child{font-weight:700;color:var(--clay)}
+.meth{margin-top:28px}
+.meth ol,.meth ul{padding-left:20px;margin:0}
+.meth li{margin:6px 0}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2 id="cmpTitle">Các phương án tường của loại gạch đang chọn</h2>
+  <div class="scroll"><table class="cmp" id="cmp"></table></div>
+  <p class="hint" id="cmpNote"></p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>So sánh các chủng loại gạch trên 1 m² tường</h2>
+  <p class="hint" style="margin:0 0 10px">Mỗi ô ghi số viên định mức và vữa định mức cho phương án đầu tiên của nhóm chiều dày đó, theo mạch vữa, hao hụt và K mặc định của từng loại gạch. Bấm vào ô để xem phương án đó.</p>
+  <div class="scroll"><table class="cmp cmp2" id="cmp2"></table></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap grid2 meth">
+  <div><h2>Phép tính của phương án đang xem</h2><ol id="steps"></ol></div>
+  <div><h2>Cơ sở và giả định</h2><ul>
+    <li>Mạch vữa mặc định 12 mm ngang, 10 mm đứng theo hướng dẫn mục 12.20000 của TT 38/2026/TT-BXD. Gạch AAC mặc định mạch mỏng 3 mm.</li>
+    <li>Hệ số vữa K của mỗi phương án được tính ngược từ định mức xây của cỡ gạch tương đương trong TT 38/2026 (mục 12.21100 đến 12.22100). K là tỷ số giữa vữa định mức và vữa lý thuyết với mạch 12/10. Lượng vữa định mức đã gồm hao hụt thi công. Khi định mức suy ra K nhỏ hơn 1, trang lấy 1,00.</li>
+    <li>Gạch AAC lấy theo AE.86 của TT 12/2021/TT-BXD (vữa xây bê tông nhẹ). Cần đối chiếu lại với phần định mức dự toán tương ứng của TT 38/2026.</li>
+    <li>Cấp phối vữa xi măng cát theo mục 12.10100 (PCB30) và 12.10200 (PCB40). Vữa khô trộn sẵn theo mục 12.10400: 1.403 kg (M50) và 1.413 kg (M75) cho 1 m³ vữa xây, nước 243 lít.</li>
+    <li>Hao hụt gạch theo mục 21.1000: gạch đất sét nung 1,5%, gạch thẻ 1,5%, gạch nung 4 và 6 lỗ 1,0%, gạch xi măng khối (blốc) 1,0%, gạch AAC 1,5%. Gạch không nung xi măng cốt liệu cỡ nhỏ chưa có mục riêng, tạm áp 1,0% của gạch xi măng khối.</li>
+    <li>Phân nhóm Bắc, Trung, Nam là theo cỡ gạch thường gặp, chỉ để tham khảo. Các cỡ của nhóm miền Trung lấy theo các cỡ có trong TT 38/2026, cần xác nhận với nhà máy địa phương. Kích thước lỗ trên mô hình là giả định minh họa; vật tư tính theo thể tích bao viên gạch.</li>
+    <li>Tường 1 dọc 1 ngang được mô hình theo kiểu xây Anh: một hàng gạch ngang xen một hàng hai viên dọc. Phương án 2 lớp chưa vẽ hàng giằng. Vữa trát chưa tính vào định mức xây.</li>
+  </ul></div>
+</div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const NF={};
+const fmt=(v,d=0)=>(NF[d]||(NF[d]=new Intl.NumberFormat('vi-VN',{minimumFractionDigits:d,maximumFractionDigits:d}))).format(v);
+const MIX={min:{PCB30:{50:[244,1.16,276],75:[335,1.11,272],100:[426,1.06,270]},PCB40:{50:[188,1.19,279],75:[261,1.15,275],100:[336,1.11,273]}},vang:{PCB30:{50:[224,1.17,273],75:[307,1.13,270],100:[395,1.08,266]},PCB40:{50:[172,1.20,275],75:[239,1.17,274],100:[309,1.13,270]}}};
+const CODE={min:{PCB30:'12.1014',PCB40:'12.1024'},vang:{PCB30:'12.1013',PCB40:'12.1023'}};
+const MACD={50:'3',75:'4',100:'5'};
+const KHO={50:1403,75:1413};
+const GR={bac:'Gạch nung miền Bắc',trung:'Gạch nung miền Trung (tham khảo)',nam:'Gạch nung miền Nam',kn:'Gạch không nung xi măng cốt liệu',block:'Gạch block không nung',aac:'Gạch bê tông khí chưng áp AAC'};
+const S=(id,name,cls,o,how,K,ref,Kraw)=>({id,name,cls,type:'single',o,how,K,ref,Kraw});
+const T2=(id,name,cls,os,how,K,ref)=>({id,name,cls,type:'two',os,how,K,ref});
+const E=(id,name,cls,how,K,ref,Kraw)=>({id,name,cls,type:'eng',how,K,ref,Kraw});
+const ENG='Xây 1 hàng ngang xen 1 hàng hai viên dọc, chiều dài gạch theo chiều dày tường';
+const hL=(B,H,s,w)=>({d:'L',n:{B,H},s,w}),hV=(L,s,w)=>({d:'H',n:{L,B:1},s,w});
+const W_DAC=[S('t110','Tường 110',100,'flat','Xây dọc 1 lớp, cạnh 105 theo chiều dày',1.506,'gạch chỉ 6,5×10,5×22, tường ≤33 cm (12.21103)'),E('t220','Tường 220',200,ENG,1.265,'gạch chỉ 6,5×10,5×22, tường ≤33 cm (12.21103)')];
+const W_THE=[S('t100','Tường 100',100,'flat','Xây dọc 1 lớp, cạnh 80 theo chiều dày, hàng cao 40',1.270,'gạch 4×8×19, khối xây ≤30 cm (12.21221)'),E('t200','Tường 200',200,ENG,1,'gạch 4×8×19, tường >30 cm (12.21223)',0.990)];
+const W_ONG=[S('t100','Tường 100',100,'flat','Xây dọc 1 lớp, cạnh 80 theo chiều dày, hàng cao 80',1.208,'gạch ống 8×8×19, tường ≤30 cm (12.21311)'),E('t200','Tường 200',200,ENG,1,'gạch ống 8×8×19, tường ≤30 cm (12.21311)',0.790)];
+const BR=[
+ {id:'bac-dac',g:'bac',name:'Gạch đặc 220×105×60',L:220,B:105,H:60,hole:null,mat:'Gạch đất sét nung đặc (gạch chỉ)',loss:1.5,lr:'21.1048',jh:12,jv:10,mor:'xm',walls:W_DAC},
+ {id:'bac-2lo',g:'bac',name:'Gạch 2 lỗ 220×105×60',L:220,B:105,H:60,hole:hL(2,1,14,22),mat:'Gạch đất sét nung 2 lỗ',loss:1.5,lr:'21.1048',jh:12,jv:10,mor:'xm',walls:[
+   S('t110','Tường 110',100,'flat','Xây dọc 1 lớp, cạnh 105 theo chiều dày',1.532,'gạch chỉ 6,5×10,5×22 (12.21103), cộng 5 lít/m³ cho gạch 2 lỗ'),E('t220','Tường 220',200,ENG,1.287,'gạch chỉ 6,5×10,5×22 (12.21103), cộng 5 lít/m³ cho gạch 2 lỗ')]},
+ {id:'bac-6lo',g:'bac',name:'Gạch 6 lỗ 220×105×150',L:220,B:105,H:150,hole:hL(2,3,10,8),mat:'Gạch đất sét nung 6 lỗ (tuynel)',loss:1,lr:'21.1052',jh:12,jv:10,mor:'xm',walls:[
+   S('t110','Tường 110',100,'flat','1 lớp, cạnh 105 theo chiều dày, hàng cao 150',1.487,'gạch 6 lỗ 10×15×22, tường ≤10 cm (12.21431)'),
+   S('t150','Tường 150',150,'edge','1 lớp, cạnh 150 theo chiều dày, hàng cao 105',1.240,'gạch 6 lỗ 10×15×22, tường >10 cm (12.21432)'),
+   T2('t220','Tường 220',200,['flat','flat'],'2 lớp 105 + mạch dọc + 105, chưa vẽ hàng giằng',1.157,'gạch 6 lỗ 10×15×22, tường >10 cm (12.21432)')]},
+ {id:'trung-6a',g:'trung',name:'Gạch 6 lỗ 200×130×85',L:200,B:85,H:130,hole:hL(2,3,10,8),mat:'Gạch đất sét nung 6 lỗ',loss:1,lr:'21.1052',jh:12,jv:10,mor:'xm',walls:[
+   S('t100','Tường 100',100,'flat','1 lớp, cạnh 85 theo chiều dày, hàng cao 130',1.327,'gạch 6 lỗ 8,5×13×20, tường ≤10 cm (12.21411)'),
+   S('t150','Tường 150',150,'edge','1 lớp, cạnh 130 theo chiều dày, hàng cao 85',1.088,'gạch 6 lỗ 8,5×13×20, tường >10 cm (12.21412)'),
+   T2('t200','Tường 200',200,['flat','flat'],'2 lớp 85 + mạch dọc + 85, chưa vẽ hàng giằng',1.020,'gạch 6 lỗ 8,5×13×20, tường >10 cm (12.21412)')]},
+ {id:'trung-6b',g:'trung',name:'Gạch 6 lỗ 220×135×100',L:220,B:100,H:135,hole:hL(2,3,10,8),mat:'Gạch đất sét nung 6 lỗ',loss:1,lr:'21.1052',jh:12,jv:10,mor:'xm',walls:[
+   S('t100','Tường 100',100,'flat','1 lớp, cạnh 100 theo chiều dày, hàng cao 135',1.316,'gạch 6 lỗ 10×13,5×22, tường ≤10 cm (12.21421)'),
+   S('t150','Tường 150',150,'edge','1 lớp, cạnh 135 theo chiều dày, hàng cao 100',1.165,'gạch 6 lỗ 10×13,5×22, tường >10 cm (12.21422)'),
+   T2('t200','Tường 200',200,['flat','flat'],'2 lớp 100 + mạch dọc + 100, chưa vẽ hàng giằng',1.040,'gạch 6 lỗ 10×13,5×22, tường >10 cm (12.21422)')]},
+ {id:'trung-ong',g:'trung',name:'Gạch ống 4 lỗ 190×90×90',L:190,B:90,H:90,hole:hL(2,2,9,7),mat:'Gạch đất sét nung 4 lỗ',loss:1,lr:'21.1052',jh:12,jv:10,mor:'xm',walls:[
+   S('t100','Tường 100',100,'flat','Xây dọc 1 lớp, cạnh 90 theo chiều dày',1,'gạch ống 9×9×19, tường ≤10 cm (12.21321)',0.989),E('t200','Tường 200',200,ENG,1,'gạch ống 9×9×19, tường ≤30 cm (12.21322)',0.923)]},
+ {id:'trung-dac',g:'trung',name:'Gạch đặc 190×90×45',L:190,B:90,H:45,hole:null,mat:'Gạch đất sét nung đặc',loss:1.5,lr:'21.1048',jh:12,jv:10,mor:'xm',walls:[
+   S('t100','Tường 100',100,'flat','Xây dọc 1 lớp, cạnh 90 theo chiều dày',1.024,'gạch 4,5×9×19, tường dày 9 cm (12.21234)'),E('t200','Tường 200',200,ENG,1.081,'gạch 4,5×9×19, tường dày 19 cm (12.21235)')]},
+ {id:'nam-ong',g:'nam',name:'Gạch ống 4 lỗ 180×80×80',L:180,B:80,H:80,hole:hL(2,2,8,6),mat:'Gạch đất sét nung 4 lỗ (gạch ống)',loss:1,lr:'21.1052',jh:12,jv:10,mor:'xm',walls:W_ONG},
+ {id:'nam-the',g:'nam',name:'Gạch thẻ 180×80×40',L:180,B:80,H:40,hole:null,mat:'Gạch thẻ (gạch đinh) đất sét nung',loss:1.5,lr:'21.1050',jh:12,jv:10,mor:'xm',walls:W_THE},
+ {id:'nam-6lo',g:'nam',name:'Gạch 6 lỗ 175×110×70',L:175,B:110,H:70,hole:hL(3,2,10,8),mat:'Gạch đất sét nung 6 lỗ',loss:1,lr:'21.1052',jh:12,jv:10,mor:'xm',walls:[
+   S('t100','Tường 100',100,'edge','Xây nghiêng 1 lớp, cạnh 70 theo chiều dày, hàng cao 110',1.327,'gạch 6 lỗ 8,5×13×20, tường ≤10 cm (12.21411)'),
+   S('t150','Tường 150',150,'flat','Xây nằm 1 lớp, cạnh 110 theo chiều dày, hàng cao 70',1.088,'gạch 6 lỗ 8,5×13×20, tường >10 cm (12.21412)'),
+   S('t200','Tường 200',200,'head','Xây ngang, chiều dài 175 vuông góc mặt tường, lỗ quay ra hai mặt',1.088,'gạch 6 lỗ 8,5×13×20, tường >10 cm (12.21412)'),
+   T2('t190','Tường 200 (2 lớp)',200,['flat','edge'],'Lớp nằm 110 + mạch dọc + lớp nghiêng 70, chưa vẽ hàng giằng',1.088,'gạch 6 lỗ 8,5×13×20, tường >10 cm (12.21412)')]},
+ {id:'kn-220',g:'kn',name:'Gạch đặc không nung 220×105×60',L:220,B:105,H:60,hole:null,mat:'Gạch bê tông đặc (xi măng cốt liệu)',loss:1,lr:'21.1054',jh:12,jv:10,mor:'xm',walls:W_DAC},
+ {id:'kn-210',g:'kn',name:'Gạch đặc không nung 210×100×60',L:210,B:100,H:60,hole:null,mat:'Gạch bê tông đặc (xi măng cốt liệu)',loss:1,lr:'21.1054',jh:12,jv:10,mor:'xm',walls:[
+   S('t100','Tường 100',100,'flat','Xây dọc 1 lớp, cạnh 100 theo chiều dày',1.506,'gạch chỉ 6,5×10,5×22, tường ≤33 cm (12.21103)'),E('t210','Tường 210',200,ENG,1.265,'gạch chỉ 6,5×10,5×22, tường ≤33 cm (12.21103)')]},
+ {id:'kn-the',g:'kn',name:'Gạch thẻ không nung 180×80×40',L:180,B:80,H:40,hole:null,mat:'Gạch bê tông đặc (xi măng cốt liệu)',loss:1,lr:'21.1054',jh:12,jv:10,mor:'xm',walls:W_THE},
+ {id:'kn-ong',g:'kn',name:'Gạch ống 4 lỗ không nung 180×80×80',L:180,B:80,H:80,hole:hL(2,2,9,7),mat:'Gạch bê tông rỗng 4 lỗ (xi măng cốt liệu)',loss:1,lr:'21.1054',jh:12,jv:10,mor:'xm',walls:W_ONG},
+ {id:'bl-90',g:'block',name:'Block 390×90×190, 3 lỗ',L:390,B:90,H:190,hole:hV(3,22,22),mat:'Gạch bê tông rỗng (block), lỗ đứng',loss:1,lr:'21.1054',jh:12,jv:10,mor:'xm',walls:[S('t90','Tường 90',100,'flat','1 lớp, cạnh 90 theo chiều dày, hàng cao 190',1.363,'gạch bê tông rỗng 10×19×39 (12.22121)')]},
+ {id:'bl-100',g:'block',name:'Block 390×100×190, 3 lỗ',L:390,B:100,H:190,hole:hV(3,25,25),mat:'Gạch bê tông rỗng (block), lỗ đứng',loss:1,lr:'21.1054',jh:12,jv:10,mor:'xm',walls:[S('t100','Tường 100',100,'flat','1 lớp, cạnh 100 theo chiều dày, hàng cao 190',1.363,'gạch bê tông rỗng 10×19×39 (12.22121)')]},
+ {id:'bl-150',g:'block',name:'Block 390×150×190, 2 lỗ',L:390,B:150,H:190,hole:hV(2,28,30),mat:'Gạch bê tông rỗng (block), lỗ đứng',loss:1,lr:'21.1054',jh:12,jv:10,mor:'xm',walls:[S('t150','Tường 150',150,'flat','1 lớp, cạnh 150 theo chiều dày, hàng cao 190',1.363,'gạch bê tông rỗng 15×19×39 (12.22122)')]},
+ {id:'bl-190',g:'block',name:'Block 390×190×190, 2 lỗ',L:390,B:190,H:190,hole:hV(2,30,32),mat:'Gạch bê tông rỗng (block), lỗ đứng',loss:1,lr:'21.1054',jh:12,jv:10,mor:'xm',walls:[S('t190','Tường 190',200,'flat','1 lớp, cạnh 190 theo chiều dày, hàng cao 190',1.363,'gạch bê tông rỗng 19×19×39 (12.22123)')]},
+ {id:'bl-200',g:'block',name:'Block 400×200×200, 2 lỗ',L:400,B:200,H:200,hole:hV(2,30,32),mat:'Gạch bê tông rỗng (block), lỗ đứng',loss:1,lr:'21.1054',jh:12,jv:10,mor:'xm',walls:[S('t200','Tường 200',200,'flat','1 lớp, cạnh 200 theo chiều dày, hàng cao 200',1.357,'gạch bê tông rỗng 20×20×40 (12.22133)')]},
+ {id:'aac-100',g:'aac',name:'AAC 600×200×100',L:600,B:100,H:200,hole:null,mat:'Gạch bê tông khí chưng áp (AAC)',loss:1.5,lr:'21.1051',jh:3,jv:3,mor:'kho',walls:[S('t100','Tường 100',100,'flat','1 lớp, cạnh 100 theo chiều dày, hàng cao 200, mạch mỏng',1.778,'AAC 10×20×60, tường 10 cm (AE.86200, TT 12/2021)')]},
+ {id:'aac-150',g:'aac',name:'AAC 600×200×150',L:600,B:150,H:200,hole:null,mat:'Gạch bê tông khí chưng áp (AAC)',loss:1.5,lr:'21.1051',jh:3,jv:3,mor:'kho',walls:[S('t150','Tường 150',150,'flat','1 lớp, cạnh 150 theo chiều dày, hàng cao 200, mạch mỏng',1.728,'AAC 15×20×60, tường 15 cm (AE.86400, TT 12/2021)')]},
+ {id:'aac-200',g:'aac',name:'AAC 600×200×200',L:600,B:200,H:200,hole:null,mat:'Gạch bê tông khí chưng áp (AAC)',loss:1.5,lr:'21.1051',jh:3,jv:3,mor:'kho',walls:[S('t200','Tường 200',200,'flat','1 lớp, cạnh 200 theo chiều dày, hàng cao 200, mạch mỏng',1.778,'AAC 20×20×60, tường 20 cm (AE.86600, TT 12/2021)')]}
+];
+const COL=b=>b.g==='aac'?['#d9d6cf','#eeebe4']:(b.g==='block'||b.g==='kn')?['#76808d','#aab2bc']:['#c0532a','#e2a27f'];
+const brk=id=>BR.find(b=>b.id===id)||BR.find(b=>b.id==='nam-6lo');
+const DEF={brick:'nam-6lo',wall:'t100',jh:12,jv:10,loss:1,k:'tt',kc:1.2,mor:'xm',cem:'PCB40',mac:75,sand:'min',pl:15,pw:1,ph:1,area:100};
+let P={...DEF};
+try{
+  let s=JSON.parse(localStorage.getItem('tuong-gach-v2')||'null');
+  if(!s){const o=JSON.parse(localStorage.getItem('tuong6lo')||'null');if(o&&typeof o==='object'){s={...o,brick:'nam-6lo',k:o.k==='custom'?'custom':o.k==='lt'?'lt':'tt',kc:typeof o.k1==='number'?o.k1:1.2}}}
+  if(s&&typeof s==='object')for(const k in DEF)if(typeof s[k]===typeof DEF[k])P[k]=s[k];
+}catch(e){}
+const B0=()=>brk(P.brick);
+const W=()=>{const b=B0();return b.walls.find(w=>w.id===P.wall)||b.walls[0]};
+const fix=()=>{const b=brk(P.brick);P.brick=b.id;if(!b.walls.some(w=>w.id===P.wall))P.wall=b.walls[0].id;if(![50,75,100].includes(P.mac))P.mac=75;if(P.mor==='kho'&&P.mac===100)P.mac=75;
+  if(!['PCB30','PCB40'].includes(P.cem))P.cem='PCB40';if(!['min','vang'].includes(P.sand))P.sand='min';if(!['tt','lt','custom'].includes(P.k))P.k='tt';if(!['xm','kho'].includes(P.mor))P.mor='xm'};
+fix();
+const save=()=>{try{localStorage.setItem('tuong-gach-v2',JSON.stringify(P))}catch(e){}};
+const brickDefaults=b=>{P.jh=b.jh;P.jv=b.jv;P.loss=b.loss;P.mor=b.mor;P.wall=b.walls[0].id;fix()};
+const Qof=b=>b.id===P.brick?P:{...P,jh:b.jh,jv:b.jv,loss:b.loss,mor:b.mor,k:P.k==='custom'?'tt':P.k,mac:b.mor==='kho'&&P.mac===100?75:P.mac};
+const sandName=Q=>Q.sand==='min'?'Cát mịn':'Cát vàng';
+
+const geom=(b,o)=>o==='flat'?{a:b.L,h:b.H,t:b.B}:o==='edge'?{a:b.L,h:b.B,t:b.H}:{a:b.B,h:b.H,t:b.L};
+/* Course structure: columns through the thickness, each with its own coursing */
+function cols(b,w,Q){
+  if(w.type==='single'){const g=geom(b,w.o);return {T:g.t,collars:[],cols:[{z0:0,t:g.t,h:g.h,pitch:g.h+Q.jh,rows:k=>[{dz:0,o:w.o,a:g.a,t:g.t,off:k%2?(g.a+Q.jv)/2:0}]}]}}
+  if(w.type==='two'){let z=0;const cs=[],cl=[];
+    w.os.forEach((o,i)=>{const g=geom(b,o);if(i){cl.push([z,z+Q.jv]);z+=Q.jv}const z0=z;cs.push({z0,t:g.t,h:g.h,pitch:g.h+Q.jh,rows:k=>[{dz:0,o,a:g.a,t:g.t,off:k%2?(g.a+Q.jv)/2:0}]});z+=g.t});
+    return {T:z,collars:cl,cols:cs}}
+  const off=(b.B+Q.jv)/2;
+  return {T:b.L,collars:[],cols:[{z0:0,t:b.L,h:b.H,pitch:b.H+Q.jh,rows:k=>k%2===0?[{dz:0,o:'head',a:b.B,t:b.L,off:0}]:[{dz:0,o:'flat',a:b.L,t:b.B,off},{dz:b.L-b.B,o:'flat',a:b.L,t:b.B,off}]}]};
+}
+function calc(b,w,Q){
+  const C=cols(b,w,Q),T=C.T,VB=b.L*b.B*b.H;
+  let per;
+  if(w.type==='eng')per=[(1/(b.B+Q.jv)+2/(b.L+Q.jv))/2*1e6/(b.H+Q.jh)];
+  else per=(w.type==='two'?w.os:[w.o]).map(o=>{const g=geom(b,o);return 1e6/((g.a+Q.jv)*(g.h+Q.jh))});
+  const n=per.reduce((x,y)=>x+y,0),vlt=T/1000-n*VB/1e9;
+  const K=Q.k==='custom'?Q.kc:Q.k==='lt'?1:w.K,vdm=vlt*K,nd=n*(1+Q.loss/100);
+  const r={T,per,n,nd,vlt,K,vdm,VB,m3:nd*VB/1e9,n3:nd/(T/1000),v3:vdm/(T/1000),fin:T+2*Q.pl,mor:Q.mor};
+  if(Q.mor==='kho'){r.kho=vdm*KHO[Q.mac];r.nuoc=vdm*243}
+  else{const m=MIX[Q.sand][Q.cem][Q.mac];r.m=m;r.xm=vdm*m[0];r.cat=vdm*m[1];r.nuoc=vdm*m[2]}
+  return r;
+}
+/* Pure layout of one wall frame in mm: x along wall, y up, z through thickness */
+function layout(b,w,Q,Wp,Hp,ex){
+  const C=cols(b,w,Q),full=[],cut=[],mort=[];let bv=0,mv=0,top=Hp;
+  C.cols.forEach(c=>{
+    for(let k=0;k*c.pitch<Hp-0.01;k++){
+      const yb=k*c.pitch,dy=k*ex,bt=Math.min(yb+Q.jh,Hp);
+      mort.push([0,Wp,yb+dy,bt+dy,c.z0,c.z0+c.t]);mv+=Wp*(bt-yb)*c.t;
+      const y0=yb+Q.jh;if(y0>=Hp-0.01)continue;
+      const y1=Math.min(y0+c.h,Hp);top=Math.max(top,y1+dy);
+      const rows=c.rows(k);let zc=0;
+      rows.slice().sort((p,q)=>p.dz-q.dz).forEach(r=>{if(r.dz>zc+0.01){mort.push([0,Wp,y0+dy,y1+dy,c.z0+zc,c.z0+r.dz]);mv+=Wp*(y1-y0)*(r.dz-zc)}zc=Math.max(zc,r.dz+r.t)});
+      if(c.t>zc+0.01){mort.push([0,Wp,y0+dy,y1+dy,c.z0+zc,c.z0+c.t]);mv+=Wp*(y1-y0)*(c.t-zc)}
+      rows.forEach(r=>{const p=r.a+Q.jv,z0=c.z0+r.dz;
+        for(let x=-r.off;x<Wp-0.01;x+=p){
+          const a0=Math.max(x,0),a1=Math.min(x+r.a,Wp);
+          if(a1>a0+0.01){bv+=(a1-a0)*(y1-y0)*r.t;
+            if(a0===x&&a1===x+r.a&&y1===y0+c.h)full.push({o:r.o,x:x+r.a/2,y:y0+c.h/2+dy,z:z0+r.t/2});
+            else cut.push([a0,a1,y0+dy,y1+dy,z0,z0+r.t])}
+          const j0=Math.max(x+r.a,0),j1=Math.min(x+p,Wp);
+          if(j1>j0+0.01){mort.push([j0,j1,y0+dy,y1+dy,z0,z0+r.t]);mv+=(j1-j0)*(y1-y0)*r.t}
+        }});
+    }
+  });
+  C.collars.forEach(([za,zb])=>{mort.push([0,Wp,0,top,za,zb]);mv+=Wp*Hp*(zb-za)});
+  return {full,cut,mort,bv,mv,T:C.T,top};
+}
+const holesI=(len,n,s,w)=>{const sz=(len-2*s-w*(n-1))/n;return Array.from({length:n},(_,i)=>[s+i*(sz+w),sz])};
+const AX={flat:{X:'L',Y:'H',Z:'B'},edge:{X:'L',Y:'B',Z:'H'},head:{X:'B',Y:'H',Z:'L'}};
+function voids(b,o){
+  const h=b.hole;if(!h)return [];
+  const iv=c=>c===h.d?[[0,b[c]]]:holesI(b[c],h.n[c],h.s,h.w);
+  const out=[];iv(AX[o].Z).forEach(([z,sz])=>iv(AX[o].Y).forEach(([y,sy])=>out.push([z,sz,y,sy])));return out;
+}
+const holeTxt=b=>{const h=b.hole;if(!h)return 'gạch đặc';const n=h.d==='L'?h.n.B*h.n.H:h.n.L*h.n.B;return h.d==='L'?`${n} lỗ chạy theo chiều dài`:`${n} lỗ đứng`};
+
+function renderPick(){
+  if($('pBrick').options.length){$('pBrick').value=P.brick;return}
+  $('pBrick').innerHTML=Object.keys(GR).map(g=>`<optgroup label="${GR[g]}">`+BR.filter(b=>b.g===g).map(b=>`<option value="${b.id}"${b.id===P.brick?' selected':''}>${b.name}</option>`).join('')+'</optgroup>').join('');
+}
+function renderInfo(){
+  const b=B0();
+  const cc=COL(b);$('lgFull').style.background=cc[0];$('lgCut').style.background=cc[1];
+  $('binfo').textContent=`${b.mat}, dài × rộng × cao ${b.L} × ${b.B} × ${b.H} mm, ${holeTxt(b)}. Hao hụt ${fmt(b.loss,1)}% (mã ${b.lr}), mạch mặc định ${b.jh}/${b.jv} mm, ${b.mor==='kho'?'vữa khô trộn sẵn':'vữa xi măng cát'}.`;
+}
+function renderTabs(){
+  $('tabs').innerHTML=B0().walls.map(w=>`<button type="button" role="tab" data-w="${w.id}" aria-selected="${w.id===P.wall}">${w.name}</button>`).join('');
+}
+function renderSide(){
+  const b=B0(),w=W(),r=calc(b,w,P);
+  $('sTitle').textContent=`${w.name}, khối xây dày ${fmt(r.T)} mm`;
+  $('sHow').textContent=`${b.name}. ${w.how}. Trát 2 mặt ${fmt(P.pl)} mm thì tường hoàn thiện dày ${fmt(r.fin)} mm.`;
+  const rows=[['Gạch',fmt(r.nd,1),'viên/m²',`Lý thuyết ${fmt(r.n,2)} viên, cộng hao hụt ${fmt(P.loss,1)}%. Tương đương ${fmt(r.n3)} viên và ${fmt(r.m3,4)} m³ gạch mỗi m² tường.`],
+    ['Vữa xây M'+P.mac,fmt(r.vdm,4),'m³/m²',`Lý thuyết ${fmt(r.vlt,4)} m³ nhân K ${fmt(r.K,3)}. Tương đương ${fmt(r.v3,3)} m³/m³ khối xây.`]];
+  if(P.mor==='kho')rows.push(['Vữa khô trộn sẵn',fmt(r.kho,1),'kg/m²',`${fmt(KHO[P.mac])} kg cho 1 m³ vữa xây (mã 12.10400). Nước khoảng ${fmt(r.nuoc,1)} lít/m².`]);
+  else{const code=CODE[P.sand][P.cem]+MACD[P.mac];
+    rows.push(['Xi măng '+P.cem,fmt(r.xm,2),'kg/m²',`${fmt(r.m[0])} kg cho 1 m³ vữa (mã ${code}), khoảng ${fmt(r.xm/50,3)} bao 50 kg.`]);
+    rows.push([sandName(P),fmt(r.cat,4),'m³/m²',`${fmt(r.m[1],2)} m³ cát cho 1 m³ vữa. Nước khoảng ${fmt(r.nuoc,1)} lít/m².`])}
+  $('kf').innerHTML=rows.map(([a,v,u,s])=>`<div><dt>${a}</dt><dd><span class="big num">${v}</span><span class="u">${u}</span></dd><small>${s}</small></div>`).join('');
+}
+function renderCheck(){
+  const b=B0(),w=W(),r=calc(b,w,P),Wp=P.pw*1000,Hp=P.ph*1000,A=Wp*Hp/1e6,L=layout(b,w,P,Wp,Hp,0);
+  const eq=L.bv/r.VB/A,mv=L.mv/1e9/A,pcs=L.full.length+L.cut.length,dev=(eq/r.n-1)*100;
+  $('chk').innerHTML=`<h3>Đếm lại trên khung ${fmt(P.pw,2)} × ${fmt(P.ph,2)} m</h3>
+  <p>Khung có ${L.full.length} viên nguyên và ${L.cut.length} viên cắt. Quy đổi theo thể tích được <b class="num">${fmt(eq,2)} viên/m²</b>, so với công thức ${fmt(r.n,2)} (lệch ${dev>0?'+':''}${fmt(dev,1)}%).</p>
+  <p>Vữa đo trên mô hình <b class="num">${fmt(mv,4)} m³/m²</b>, công thức ${fmt(r.vlt,4)}.</p>
+  <p>Nếu mỗi viên cắt tính là một viên, khung này cần ${pcs} viên, tức ${fmt(pcs/A,1)} viên/m². Viên càng lớn và khung càng nhỏ thì tỷ lệ cắt mép càng cao.</p>`;
+}
+function renderTotals(){
+  const r=calc(B0(),W(),P),A=P.area;
+  const rows=[['Gạch',fmt(Math.ceil(r.nd*A))+' viên'],['Thể tích gạch',fmt(r.m3*A,2)+' m³'],['Vữa xây',fmt(r.vdm*A,2)+' m³']];
+  if(P.mor==='kho')rows.push(['Vữa khô trộn sẵn',fmt(r.kho*A)+' kg']);
+  else rows.push(['Xi măng '+P.cem,fmt(r.xm*A)+' kg'],['Quy ra bao 50 kg',fmt(Math.ceil(r.xm*A/50))+' bao'],[sandName(P),fmt(r.cat*A,2)+' m³']);
+  rows.push(['Nước',fmt(r.nuoc*A)+' lít']);
+  $('tot').innerHTML=rows.map(([a,v])=>`<span>${a}</span><span class="num">${v}</span>`).join('');
+}
+function renderCmp(){
+  const b=B0(),kho=P.mor==='kho';
+  $('cmpTitle').textContent=`Các phương án tường của ${b.name.charAt(0).toLowerCase()+b.name.slice(1)}`;
+  const head=['Phương án','Dày khối xây / hoàn thiện (mm)','Gạch (viên/m²)','Vữa (m³/m²)',kho?'Vữa khô (kg/m²)':'Xi măng (kg/m²)',kho?'Nước (lít/m²)':'Cát (m³/m²)','Gạch (viên/m³)','Vữa (m³/m³)','K'];
+  $('cmp').innerHTML=`<thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>`+b.walls.map(w=>{const r=calc(b,w,P);
+    return `<tr data-w="${w.id}" class="${w.id===P.wall?'on':''}" tabindex="0"><td>${w.name}</td><td class="num">${fmt(r.T)} / ${fmt(r.fin)}</td><td>${fmt(r.nd,1)}</td><td>${fmt(r.vdm,4)}</td><td>${kho?fmt(r.kho,1):fmt(r.xm,2)}</td><td>${kho?fmt(r.nuoc,1):fmt(r.cat,4)}</td><td>${fmt(r.n3)}</td><td>${fmt(r.v3,3)}</td><td>${fmt(r.K,3)}</td></tr>`}).join('')+'</tbody>';
+  $('cmpNote').textContent=kho?`Vữa khô trộn sẵn M${P.mac}, mạch ${fmt(P.jh)}/${fmt(P.jv)} mm, hao hụt gạch ${fmt(P.loss,1)}%. Bấm một dòng để xem phương án đó.`:`Xi măng ${P.cem}, vữa M${P.mac}, ${sandName(P).toLowerCase()}, mạch ${fmt(P.jh)}/${fmt(P.jv)} mm, hao hụt gạch ${fmt(P.loss,1)}%. Bấm một dòng để xem phương án đó.`;
+}
+function renderCmp2(){
+  const cls=[[100,'Tường ≈100'],[150,'Tường ≈150'],[200,'Tường ≈200']];
+  let h=`<thead><tr><th>Loại gạch</th>${cls.map(c=>`<th>${c[1]}<br>viên và vữa /m²</th>`).join('')}</tr></thead><tbody>`;
+  Object.keys(GR).forEach(g=>{
+    h+=`<tr class="gh"><td colspan="4">${GR[g]}</td></tr>`;
+    BR.filter(b=>b.g===g).forEach(b=>{const Q=Qof(b);
+      h+=`<tr class="${b.id===P.brick?'cur':''}"><td>${b.name}<small>${holeTxt(b)}, mạch ${b.jh}/${b.jv}</small></td>`+cls.map(([c])=>{const w=b.walls.find(x=>x.cls===c);if(!w)return '<td></td>';const r=calc(b,w,Q);
+        return `<td class="c${b.id===P.brick&&w.id===P.wall?' on':''}" data-b="${b.id}" data-w="${w.id}" tabindex="0"><small>${w.name}</small><b class="num">${fmt(r.nd,1)}</b> viên<small class="num">${fmt(r.vdm,4)} m³ vữa</small></td>`}).join('')+'</tr>'})
+  });
+  $('cmp2').innerHTML=h+'</tbody>';
+}
+function renderSteps(){
+  const b=B0(),w=W(),r=calc(b,w,P),jv=fmt(P.jv),jh=fmt(P.jh);let s1;
+  if(w.type==='eng')s1=`10⁶ × [1 ÷ (${b.B} + ${jv}) + 2 ÷ (${b.L} + ${jv})] ÷ 2 ÷ (${b.H} + ${jh}) = <b>${fmt(r.n,2)}</b> viên/m² (hàng ngang và hàng dọc xen kẽ)`;
+  else{const parts=(w.type==='two'?w.os:[w.o]).map(o=>{const g=geom(b,o);return `10⁶ ÷ [(${g.a} + ${jv}) × (${g.h} + ${jh})]`});
+    s1=parts.join(' + ')+(parts.length>1?` = ${r.per.map(v=>fmt(v,2)).join(' + ')}`:'')+` = <b>${fmt(r.n,2)}</b> viên/m²`}
+  const kNote=P.k==='custom'?'K tự nhập':P.k==='lt'?'không dùng hệ số':`K suy từ định mức ${w.ref}`+(w.Kraw?`; định mức cho ra ${fmt(w.Kraw,3)} nên lấy 1,00`:'');
+  const s5=P.mor==='kho'?`Vữa khô = ${fmt(r.vdm,4)} × ${fmt(KHO[P.mac])} = <b>${fmt(r.kho,1)}</b> kg/m². Nước = ${fmt(r.vdm,4)} × 243 = ${fmt(r.nuoc,1)} lít/m².`
+    :`Xi măng = ${fmt(r.vdm,4)} × ${fmt(r.m[0])} = <b>${fmt(r.xm,2)}</b> kg/m². Cát = ${fmt(r.vdm,4)} × ${fmt(r.m[1],2)} = <b>${fmt(r.cat,4)}</b> m³/m². Nước = ${fmt(r.vdm,4)} × ${fmt(r.m[2])} = ${fmt(r.nuoc,1)} lít/m².`;
+  $('steps').innerHTML=[`Số viên lý thuyết = ${s1}.`,
+    `Gạch định mức = ${fmt(r.n,2)} × (1 + ${fmt(P.loss,1)}%) = <b>${fmt(r.nd,2)}</b> viên/m².`,
+    `Vữa lý thuyết = dày khối xây − số viên × thể tích 1 viên = ${fmt(r.T/1000,3)} − ${fmt(r.n,2)} × ${fmt(r.VB/1e9,7)} = <b>${fmt(r.vlt,4)}</b> m³/m².`,
+    `Vữa định mức = ${fmt(r.vlt,4)} × K ${fmt(r.K,3)} = <b>${fmt(r.vdm,4)}</b> m³/m² (${kNote}).`,s5].map(t=>`<li>${t}</li>`).join('');
+}
+function drawSec(){
+  const s=$('sec'),Wd=s.clientWidth,Hd=s.clientHeight;if(!Wd||!Hd)return;
+  const b=B0(),bc=COL(b)[0],w=W(),C=cols(b,w,P),T=C.T,pl=P.pl,mp=Math.max(...C.cols.map(c=>c.pitch)),Hs=mp*Math.max(3,Math.ceil(330/mp));
+  const two=C.cols.length>1,mL=two?110:40,mR=130,mT=18,mB=84;
+  const k=Math.min((Wd-mL-mR)/(T+2*pl),(Hd-mT-mB)/Hs);
+  const X0=mL+((Wd-mL-mR)-(T+2*pl)*k)/2+pl*k,Yb=mT+Hs*k,X=z=>X0+z*k,Y=y=>Yb-y*k,f=v=>v.toFixed(1);
+  const rect=(z0,z1,y0,y1,c,ex='')=>`<rect x="${f(X(z0))}" y="${f(Y(y1))}" width="${f((z1-z0)*k)}" height="${f((y1-y0)*k)}" fill="${c}" ${ex}/>`;
+  let o=`<defs><clipPath id="cw"><rect x="${f(X(-pl)-1)}" y="${f(Y(Hs))}" width="${f((T+2*pl)*k+2)}" height="${f(Hs*k)}"/></clipPath></defs><g clip-path="url(#cw)">`;
+  if(pl>0)o+=rect(-pl,0,0,Hs,'#efe7da','stroke="#b9ad9d"')+rect(T,T+pl,0,Hs,'#efe7da','stroke="#b9ad9d"');
+  o+=rect(0,T,0,Hs,'#9d988f');
+  C.cols.forEach(c=>{for(let i=0;i*c.pitch<Hs;i++){const yb=i*c.pitch+P.jh;
+    c.rows(i).forEach(r=>{const z0=c.z0+r.dz;o+=rect(z0,z0+r.t,yb,yb+c.h,bc);
+      voids(b,r.o).forEach(([z,sz,y,sy])=>{o+=rect(z0+z,z0+z+sz,yb+y,yb+y+sy,'var(--panel)')})})}});
+  o+='</g>';
+  const L=(x1,y1,x2,y2)=>`<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="var(--ink)"/>`;
+  const dimH=(z0,z1,yy,t)=>{const a=X(z0),c=X(z1);return L(a,yy,c,yy)+L(a,yy-5,a,yy+5)+L(c,yy-5,c,yy+5)+`<text x="${f((a+c)/2)}" y="${f(yy+19)}" text-anchor="middle">${t}</text>`};
+  const dimV=(xx,y0,y1,t,sd)=>{const a=Y(y0),c=Y(y1);return L(xx,a,xx,c)+L(xx-5,a,xx+5,a)+L(xx-5,c,xx+5,c)+`<text x="${f(xx+(sd>0?9:-9))}" y="${f((a+c)/2+4)}" text-anchor="${sd>0?'start':'end'}">${t}</text>`};
+  const tl=two?C.cols.map(c=>fmt(c.t)).join(` + ${fmt(P.jv)} + `)+` = ${fmt(T)}`:w.type==='eng'?`Khối xây ${fmt(T)}, mạch giữa ${fmt(b.L-2*b.B)}`:`Khối xây ${fmt(T)}`;
+  o+=dimH(0,T,Yb+14,tl);
+  if(pl>0)o+=dimH(-pl,T+pl,Yb+50,`Hoàn thiện ${fmt(T+2*pl)} (trát 2 × ${fmt(pl)})`);
+  const cl=C.cols[C.cols.length-1];
+  o+=dimV(X(T+pl)+16,0,cl.pitch,`${fmt(cl.h)} + ${fmt(P.jh)} = ${fmt(cl.pitch)}`,1);
+  if(two)o+=dimV(X(-pl)-16,0,C.cols[0].pitch,`${fmt(C.cols[0].h)} + ${fmt(P.jh)} = ${fmt(C.cols[0].pitch)}`,-1);
+  o+=`<text x="${f(X(T+pl)+16)}" y="${f(Y(cl.pitch)-10)}">1 hàng</text>`;
+  s.innerHTML=o;
+  let note;
+  if(w.type==='eng')note=`Hàng ngang (gạch đặt vuông góc mặt tường) xen với hàng hai viên dọc; giữa hai viên dọc có mạch ${fmt(b.L-2*b.B)} mm.`;
+  else if(w.type==='two')note='Hai lớp xây độc lập có mạch dọc ở giữa; thực tế cần hàng giằng hoặc thép râu.';
+  else if(b.hole&&b.hole.d==='H')note='Block lỗ đứng: mặt cắt đi qua lõi rỗng nên thấy khoảng rỗng suốt chiều cao viên.';
+  else if(w.o==='head'&&b.hole)note='Lỗ chạy xuyên chiều dày và hở ra hai mặt tường, nên lớp trát sẽ lấp vào đầu lỗ.';
+  else if(b.hole)note='Mặt cắt vuông góc với chiều dài viên nên thấy đủ các lỗ của viên gạch.';
+  else note='Gạch đặc, mặt cắt chỉ có gạch và mạch vữa.';
+  $('secNote').textContent=note+' Kích thước ghi bằng mm.';
+}
+
+function writeForm(){
+  const v={pJh:P.jh,pJv:P.jv,pLoss:P.loss,pK:P.k,pMor:P.mor,pCem:P.cem,pMac:String(P.mac),pSand:P.sand,pPl:P.pl,pW:P.pw,pH:P.ph,pArea:P.area};
+  for(const id in v)$(id).value=v[id];
+  $('pKc').value=P.k==='custom'?P.kc:(P.k==='lt'?1:W().K);$('pKc').disabled=P.k!=='custom';
+  $('pCem').disabled=$('pSand').disabled=P.mor==='kho';
+  $('pMac').querySelector('option[value="100"]').disabled=P.mor==='kho';
+}
+const num=(id,lo,hi,d)=>{const v=parseFloat($(id).value);return isFinite(v)?Math.min(hi,Math.max(lo,v)):d};
+function readForm(){
+  P.jh=num('pJh',2,25,12);P.jv=num('pJv',2,25,10);P.loss=num('pLoss',0,20,1);
+  const pk=P.k;P.k=$('pK').value;if(P.k==='custom'&&pk!=='custom')P.kc=pk==='lt'?1:W().K;else if(P.k==='custom')P.kc=num('pKc',0.5,3,1.2);
+  P.mor=$('pMor').value;P.cem=$('pCem').value;P.mac=Number($('pMac').value);P.sand=$('pSand').value;
+  P.pl=num('pPl',0,40,15);P.pw=num('pW',0.5,3,1);P.ph=num('pH',0.5,3,1);P.area=num('pArea',0,1e7,100);fix();
+}
+
+let G=null,view='3d';
+function updateAll(rebuild=true){
+  renderPick();renderInfo();renderTabs();renderSide();renderCheck();renderTotals();renderCmp();renderCmp2();renderSteps();drawSec();save();
+  if(G&&rebuild){G.rebuild();G.setView(view)}
+}
+function pick(bid,wid){
+  if(bid&&bid!==P.brick){P.brick=bid;brickDefaults(brk(bid))}
+  if(wid)P.wall=wid;fix();if(view==='brick')view='3d';setCamBtns();writeForm();updateAll();
+}
+function setCamBtns(){document.querySelectorAll('#cams button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===view)))}
+
+function init3D(){
+  const T3=window.THREE;
+  if(!T3||!T3.OrbitControls){$('load').textContent='Không tải được thư viện 3D. Số liệu, mặt cắt và bảng so sánh vẫn dùng được.';return null}
+  const box=$('view'),ren=new T3.WebGLRenderer({antialias:true,alpha:true});
+  ren.setPixelRatio(Math.min(window.devicePixelRatio||1,2));ren.setClearColor(0x000000,0);ren.localClippingEnabled=true;
+  box.prepend(ren.domElement);$('load').remove();
+  const scene=new T3.Scene(),cam=new T3.PerspectiveCamera(35,1,0.01,60),ctl=new T3.OrbitControls(cam,ren.domElement);
+  ctl.enableDamping=true;ctl.dampingFactor=0.12;
+  scene.add(new T3.HemisphereLight(0xffffff,0x8a7f74,0.8));
+  const d1=new T3.DirectionalLight(0xffffff,0.75);d1.position.set(2,3,2.5);scene.add(d1);
+  const d2=new T3.DirectionalLight(0xffffff,0.3);d2.position.set(-2,1,-1.5);scene.add(d2);
+  const clip=new T3.Plane(new T3.Vector3(-1,0,0),100);
+  const mk=(c,o)=>new T3.MeshStandardMaterial(Object.assign({color:c,roughness:0.85,metalness:0,side:T3.DoubleSide,clippingPlanes:[clip]},o||{}));
+  const M={full:mk(0xc0532a),aac:mk(0xd9d6cf),blk:mk(0x76808d),cut:mk(0xe2a27f),mort:mk(0x9d988f,{roughness:1}),pl:mk(0xefe7da,{transparent:true,opacity:0.45,depthWrite:false})};
+  const V=(x,y,z)=>new T3.Vector3(x,y,z),mm=0.001;
+  const BASIS={flat:new T3.Matrix4(),edge:new T3.Matrix4().makeBasis(V(1,0,0),V(0,0,1),V(0,-1,0)),head:new T3.Matrix4().makeBasis(V(0,0,1),V(0,1,0),V(-1,0,0))};
+  const rp=(p,x,y,w,h)=>{p.moveTo(x,y);p.lineTo(x+w,y);p.lineTo(x+w,y+h);p.lineTo(x,y+h);p.lineTo(x,y)};
+  const GC={};
+  function geoFor(b){
+    if(GC[b.id])return GC[b.id];
+    const h=b.hole;let g;
+    if(!h)g=new T3.BoxGeometry(b.L*mm,b.H*mm,b.B*mm);
+    else{const lu=h.d==='L',U=lu?b.B:b.L,Vv=lu?b.H:b.B,D=lu?b.L:b.H,nu=lu?h.n.B:h.n.L,nv=lu?h.n.H:h.n.B;
+      const sh=new T3.Shape();rp(sh,-U/2*mm,-Vv/2*mm,U*mm,Vv*mm);
+      holesI(U,nu,h.s,h.w).forEach(([a,sa])=>holesI(Vv,nv,h.s,h.w).forEach(([c,sc])=>{const p=new T3.Path();rp(p,(-U/2+a)*mm,(-Vv/2+c)*mm,sa*mm,sc*mm);sh.holes.push(p)}));
+      g=new T3.ExtrudeGeometry(sh,{depth:D*mm,bevelEnabled:false,curveSegments:1});g.translate(0,0,-D*mm/2);
+      g.applyMatrix4(lu?new T3.Matrix4().makeBasis(V(0,0,1),V(0,1,0),V(-1,0,0)):new T3.Matrix4().makeBasis(V(1,0,0),V(0,0,1),V(0,-1,0)))}
+    return GC[b.id]=g;
+  }
+  const matFor=b=>b.g==='aac'?M.aac:(b.g==='block'||b.g==='kn')?M.blk:M.full;
+  const gBox=new T3.BoxGeometry(1,1,1),wall=new T3.Group();scene.add(wall);
+  const one=new T3.Mesh(gBox,M.full);one.visible=false;scene.add(one);
+  const grid=new T3.GridHelper(4,40,0x8c8379,0xc2b8ac);scene.add(grid);
+  let Wcur=1000;
+  function rebuild(){
+    while(wall.children.length){const c=wall.children.pop();if(c.dispose)c.dispose()}
+    const b=B0(),w=W(),Wp=P.pw*1000,Hp=P.ph*1000,ex=Number($('vExp').value)*0.4,L=layout(b,w,P,Wp,Hp,ex),T=L.T,ox=-Wp/2,oz=-T/2,m=new T3.Matrix4();
+    Wcur=Wp;M.cut.color.set(b.g==='aac'?0xeeebe4:(b.g==='block'||b.g==='kn')?0xaab2bc:0xe2a27f);
+    if(L.full.length){const im=new T3.InstancedMesh(geoFor(b),matFor(b),L.full.length);
+      L.full.forEach((q,i)=>{m.copy(BASIS[q.o]);m.setPosition((q.x+ox)*mm,q.y*mm,(q.z+oz)*mm);im.setMatrixAt(i,m)});
+      im.instanceMatrix.needsUpdate=true;wall.add(im)}
+    const boxes=(arr,mat)=>{if(!arr.length)return;const im=new T3.InstancedMesh(gBox,mat,arr.length),q=new T3.Quaternion(),p=new T3.Vector3(),s=new T3.Vector3();
+      arr.forEach((a,i)=>{p.set((a[0]+a[1])/2+ox,(a[2]+a[3])/2,(a[4]+a[5])/2+oz).multiplyScalar(mm);s.set(a[1]-a[0],a[3]-a[2],a[5]-a[4]).multiplyScalar(mm);m.compose(p,q,s);im.setMatrixAt(i,m)});
+      im.instanceMatrix.needsUpdate=true;wall.add(im)};
+    boxes(L.cut,M.cut);
+    if($('vMort').checked)boxes(L.mort,M.mort);
+    if($('vPl').checked&&P.pl>0)boxes([[0,Wp,0,L.top,-P.pl,0],[0,Wp,0,L.top,T,T+P.pl]],M.pl);
+    one.geometry=geoFor(b);one.material=matFor(b);
+    setCut();
+  }
+  function setCut(){const v=Number($('vCut').value);clip.constant=(view==='brick'||v>=100)?100:(-Wcur/2+Wcur*v/100)/1000}
+  function setView(v){
+    const brick=v==='brick';wall.visible=!brick;grid.visible=!brick;one.visible=brick;
+    if(brick){const b=B0(),d=Math.max(b.L,b.B,b.H)*mm*2.2;ctl.target.set(0,0,0);cam.position.set(d*0.6,d*0.45,d*0.75)}
+    else{const S=Math.max(P.pw,P.ph),cy=P.ph/2,d=S*1.75+0.5;ctl.target.set(0,cy,0);
+      if(v==='front')cam.position.set(0,cy,S*1.9+0.3);
+      else if(v==='side')cam.position.set(P.ph*1.7+0.2,cy+0.05,0.0001);
+      else cam.position.set(d*0.55,cy+d*0.32,d*0.82)}
+    setCut();ctl.update();
+  }
+  const ro3=new ResizeObserver(()=>{const r=box.getBoundingClientRect();ren.setSize(r.width,r.height,false);cam.aspect=r.width/Math.max(1,r.height);cam.updateProjectionMatrix()});
+  ro3.observe(box);
+  (function tick(){ctl.update();ren.render(scene,cam);requestAnimationFrame(tick)})();
+  return {rebuild,setView,setCut};
+}
+
+$('pBrick').addEventListener('change',e=>pick(e.target.value,null));
+$('tabs').addEventListener('click',e=>{const x=e.target.closest('button[data-w]');if(x)pick(null,x.dataset.w)});
+$('cmp').addEventListener('click',e=>{const tr=e.target.closest('tr[data-w]');if(tr)pick(null,tr.dataset.w)});
+$('cmp').addEventListener('keydown',e=>{const tr=e.target.closest('tr[data-w]');if(tr&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(null,tr.dataset.w)}});
+const c2=e=>{const td=e.target.closest('td[data-b]');if(!td)return false;pick(td.dataset.b,td.dataset.w);return true};
+$('cmp2').addEventListener('click',c2);
+$('cmp2').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&c2(e))e.preventDefault()});
+$('cams').addEventListener('click',e=>{const x=e.target.closest('button[data-v]');if(!x)return;view=x.dataset.v;
+  if(view==='side'&&Number($('vCut').value)>=100)$('vCut').value=50;
+  setCamBtns();if(G){G.setCut();G.setView(view)}});
+['vMort','vPl'].forEach(id=>$(id).addEventListener('change',()=>{if(G)G.rebuild()}));
+$('vExp').addEventListener('input',()=>{if(G)G.rebuild()});
+$('vCut').addEventListener('input',()=>{if(G)G.setCut()});
+$('pf').addEventListener('input',()=>{readForm();writeForm();updateAll()});
+$('pArea').addEventListener('input',()=>{P.area=num('pArea',0,1e7,100);renderTotals();save()});
+$('reset').addEventListener('click',()=>{const b=B0(),wid=P.wall;P={...DEF,brick:b.id};brickDefaults(b);P.wall=wid;fix();writeForm();updateAll()});
+const roS=new ResizeObserver(drawSec);roS.observe($('secFig'));
+
+writeForm();
+try{G=init3D()}catch(err){G=null;const l=$('load');if(l)l.textContent='Trình duyệt không mở được WebGL. Số liệu, mặt cắt và bảng so sánh vẫn dùng được.'}
+updateAll();
+}
+</script>
+</body>
+</html>
